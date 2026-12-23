@@ -1,0 +1,25 @@
+HỆ THỐNG KHẢO SÁT TRUNG–VIỆT — 聂诚忠
+Phiên bản 1.0 | Đề tài 越南外资制造企业中文岗位技能需求研究
+
+1. DÙNG THỬ NGAY (HTML)
+Mở index.html trên trình duyệt điện thoại/máy tính.
+Có 2 nhóm khảo sát. Chọn một đáp án sẽ tự chuyển câu; câu nhiều lựa chọn và câu mở cần nhấn Tiếp theo. Hệ thống loại người không đủ điều kiện hoặc không đồng ý.
+Nhấn Thống kê để xem số liệu trên thiết bị. Chế độ minh họa chỉ hiển thị dữ liệu giả lập riêng, không ghi vào dữ liệu nghiên cứu và không thể xuất.
+Dữ liệu ngoại tuyến lưu trong localStorage (nếu trình duyệt cho phép). Không tự đồng bộ thiết bị. Người trả lời tải tệp JSON sau khi hoàn thành, gửi cho nhà nghiên cứu; nhà nghiên cứu dùng Nhập JSON để hợp nhất và loại trùng theo mã. Xuất CSV (mã hóa UTF-8) để mở Excel/SPSS; 1–5 là điểm, NA là không áp dụng, mã lựa chọn bắt đầu từ 0. In/PDF sử dụng hộp thoại in của trình duyệt.
+Không gửi file raw data hoặc chia sẻ thiết bị nghiên cứu với người ngoài. Cần sao lưu dữ liệu.
+
+2. THU THẬP TRỰC TUYẾN NHIỀU ĐIỆN THOẠI (GOOGLE APPS SCRIPT)
+Mở https://script.google.com/ và tạo dự án mới.
+- Thay nội dung Code.gs bằng file Code.gs cung cấp.
+- Tạo file HTML tên Index (chữ I hoa), dán toàn bộ index.html.
+- Chạy setupResearch trong trình chỉnh sửa lần duy nhất, chấp nhận quyền tạo Google Sheets. Một bảng tính riêng và mã ADMIN_KEY ngẫu nhiên sẽ được tạo. Giữ quyền Google Sheet ở Restricted.
+- Project Settings → Script properties: lưu ADMIN_KEY ở nơi bảo mật, không gửi cho người tham gia. SHEET_ID là ID bảng tính. Không đổi khi đã thu thập.
+- Deploy → New deployment → Web app: Execute as Me; Who has access: Anyone (nếu tài khoản và chính sách trường cho phép). Chia sẻ URL /exec cho người trả lời, không chia sẻ mã quản trị. Nếu không cho phép truy cập ẩn danh, dùng chế độ ngoại tuyến; không ép người trả lời cung cấp email.
+- Mở URL /exec với điện thoại không đăng nhập để thử; gửi thử, vào Thống kê nhập ADMIN_KEY và xem dữ liệu. Xóa hàng thử trong Google Sheet trước khi phát khảo sát chính thức. Tài khoản quản trị giữ riêng quyền chỉnh sửa file.
+- Sau khi phát hành, bảng tính ghi tự động từng phản hồi; dashboard bấm Làm mới để lấy dữ liệu mới. Dữ liệu trực tuyến không hiển thị công khai nếu không có mã.
+- Đây là mã nguồn triển khai được, chưa được đăng lên tài khoản Google hay kiểm chứng trên dịch vụ thực tế. Cần kiểm tra hạn mức, quyền truy cập, dữ liệu thử và bảo mật trước khi sử dụng chính thức. Mã quản trị là khóa truy cập bí mật phía máy chủ, không phải tài khoản đăng nhập đầy đủ. Không thu thập dữ liệu nhạy cảm; nên dùng chính sách bảo mật của trường và xin duyệt khảo sát. Nếu nghi ngờ lộ mã, thay ADMIN_KEY trong Script properties.
+- Câu hỏi và mã hóa ở index.html và Code.gs phải cập nhật đồng bộ nếu chỉnh sửa. Dữ liệu phiên bản khác bị từ chối.
+
+3. PHÂN TÍCH
+Sinh viên: năng lực tự đánh giá. Nhân viên: mức độ cần thiết trong công việc. Không trừ hai thang đo để tính khoảng cách. NA bị loại khỏi trung bình; n là số trả lời hợp lệ của mục. Biểu đồ nhiều lựa chọn biểu thị số người chọn, có thể vượt tổng mẫu. Mẫu thuận tiện không đại diện toàn bộ sinh viên/nhân viên.
+Khảo sát thử và xin giảng viên phê duyệt trước khi phát hành. Không sử dụng dữ liệu mô phỏng làm kết quả nghiên cứu.
