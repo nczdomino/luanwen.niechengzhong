@@ -1,7 +1,7 @@
 "use client"
 import {useState,useEffect,useRef} from 'react'
 import {BookOpenCheck,Globe,ChevronDown,GraduationCap,Factory,ChartNoAxesCombined,Timer,ShieldCheck,ClipboardList,Check,X,CircleCheck,ChevronLeft} from 'lucide-react'
-import {T,version,title,active,forms,valid,codes,brief,answer,stages} from './study'
+import {revision,useRevision,T,version,title,active,forms,valid,codes,brief,answer,stages} from './study'
 import Research from './Research'
 const read=k=>{try{return JSON.parse(localStorage.getItem('hanyu:'+k))}catch{return null}}
 const write=(k,v)=>{try{localStorage.setItem('hanyu:'+k,JSON.stringify(v));return true}catch{return false}}
@@ -29,7 +29,7 @@ function Home({t,open,info}){
  return <article key={k} className={'path '+k}><img src={'/'+k+'.png'} alt="" fetchPriority="high"/>
  <section><div className="pathTitle"><span className="iconBlock"><Icon size={26} strokeWidth={1.8}/></span><h2>{t(i?'Doanh nghiệp|企业问卷':'Sinh viên|学生问卷')}</h2></div>
  <p>{t(i?'Dành cho người trực tiếp tuyển dụng hoặc quản lý vị trí sử dụng tiếng Trung tại doanh nghiệp sản xuất FDI.|面向在越南外资制造企业直接招聘或管理中文岗位的人员。':'Dành cho sinh viên Việt Nam đang học tiếng Trung tại các trường đại học trong hoặc ngoài nước.|面向在越南或海外高校学习中文的越南籍本科生。')}</p>
- <div className="details"><Timer size={17}/>{t(i?'10–14 phút|约10–14分钟':'7–10 phút|约7–10分钟')}<i/><ClipboardList size={16}/>{t(i?'Tối đa 67 câu|最多67题':'47 câu|47题')}</div>
+ <div className="details"><Timer size={17}/>{t(i?'10–14 phút|约10–14分钟':'7–10 phút|约7–10分钟')}<i/><ClipboardList size={16}/>{t('Tối đa |最多')+forms[k].length+t(' câu|题')}</div>
  <button className="primary wide" onClick={()=>open(k)} disabled={info.stage==='closed'}>{info.stage==='closed'?t(stages.closed):t('Bắt đầu khảo sát|开始填写')}</button>
  </section></article>})}</div><div className="note"><ShieldCheck size={19}/>{t('Tham gia tự nguyện. Dữ liệu chỉ phục vụ nghiên cứu học thuật.|自愿参与，数据仅用于学术研究。')}</div></main>
 }
@@ -97,9 +97,13 @@ function Survey({k,t,cn,info,home,method}){
 export default function Page(){
  const [cn,setCN]=useState(false),[menu,setMenu]=useState(false),[method,setMethod]=useState(false),[page,setPage]=useState('home'),[info,setInfo]=useState({stage:'pilot'}),[failed,setFailed]=useState(false)
  const t=s=>T(s,cn)
- const sync=()=>{setFailed(false);api().then(x=>{if(x.version!==version)throw Error();setInfo(x)}).catch(()=>setFailed(true))}
+ const sync=()=>{setFailed(false);api().then(x=>{const edits=x.changes||[],rev=x.admin&&location.hash==='#lab'&&new URLSearchParams(location.search).get('rev')
+ const i=[revision(0),...edits.map(e=>revision(e.seq))].indexOf(rev)
+ useRevision(i<0?edits:edits.slice(0,i))
+ const lastGroup=sessionStorage.getItem('questionTab');sessionStorage.removeItem('questionTab')
+ setInfo({...x,changes:edits,lastGroup})}).catch(()=>setFailed(true))}
  useEffect(()=>{setCN(!!read('cn'));sync()
- const route=()=>{const v=location.hash.slice(1);setPage(['student','enterprise','lab'].includes(v)?v:'home');setMenu(false);setMethod(false);window.scrollTo(0,0)}
+ const route=()=>{const v=location.hash.slice(1);if(v!=='lab'&&new URLSearchParams(location.search).has('rev')){location.replace('/'+location.hash);return}setPage(['student','enterprise','lab'].includes(v)?v:'home');setMenu(false);setMethod(false);window.scrollTo(0,0)}
  const key=e=>{if(e.key==='Escape'){setMenu(false);setMethod(false)}}
  route();window.addEventListener('hashchange',route);window.addEventListener('keydown',key)
  return()=>{window.removeEventListener('hashchange',route);window.removeEventListener('keydown',key)}},[])

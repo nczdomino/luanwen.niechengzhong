@@ -33,7 +33,7 @@ export function clean(raw,log){
  return raw.map(r=>{
  const a=JSON.parse(r.payload),key=r.kind+'/'+r.id,review=last.get(key),flags=[]
  if(r.kind!=='interview'){
- const sig=r.kind+r.phase+JSON.stringify(Object.entries(a).sort())
+ const sig=r.kind+r.phase+r.version+JSON.stringify(Object.entries(a).sort())
  if(seen.has(sig))flags.push('内容重复待核实')
  seen.add(sig)
  if(r.seconds<60)flags.push('用时不足60秒')

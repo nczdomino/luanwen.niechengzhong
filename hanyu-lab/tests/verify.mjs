@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert'
 import {readFileSync as file,readdirSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
-import {version,active,forms,validate,valid,tasks,code} from '../app/study.js'
+import {revision,materialize,version,active,forms,validate,valid,tasks,code} from '../app/study.js'
 import {compare,alpha,clean,dist,themes,workbook,cross,dict} from '../app/stats.js'
 import {makeBook} from '../app/output.js'
 const fill=(k,x=0)=>Object.fromEntries(forms[k].filter(q=>!q.optional&&!q.unless).map(q=>[q.id,q.type==='multi'?[0]:q.type==='text'?'TEST':q.scale?x:0]))
@@ -28,7 +28,7 @@ const DB={prepare(sql){const stmt=db.prepare(sql);let params=[]
  return {bind(...p){params=p;return this},async all(){return {results:stmt.all(...params)}},async first(key){const row=stmt.get(...params);return key?row?.[key]:row},async run(){return {meta:stmt.run(...params)}}}}}
 let user=null
 const route=file('app/api/study/route.js','utf8').split("export const dynamic")[1].split('\n').slice(1).join('\n').replaceAll('export async function','async function')
-const {GET,POST}=Function('env','getChatGPTUser','validate','version','stages','jobs',route+'\nreturn {GET,POST}')({DB,LAB_OWNER:'test@example.invalid'},async()=>user,validate,version,{main:1,pilot:1,closed:1},Array(9).fill('role'))
+const {GET,POST}=Function('revision','materialize','env','getChatGPTUser','validate','version','stages','jobs',route+'\nreturn {GET,POST}')(revision,materialize,{DB,LAB_OWNER:'test@example.invalid'},async()=>user,validate,version,{main:1,pilot:1,closed:1},Array(9).fill('role'))
 const read=k=>GET(new Request('https://test.invalid/?lab='+k))
 const post=b=>POST(new Request('https://test.invalid/',{method:'POST',headers:{'content-type':'application/json','x-study':'v2'},body:JSON.stringify(b)}))
 const record=(kind,a)=>({kind,id:crypto.randomUUID(),version,stage:'pilot',a,seconds:255})
@@ -60,3 +60,21 @@ const wb=await new Excel.Workbook().xlsx.load(buf)
 assert.equal(wb.getWorksheet('学生有效编码').getCell('A2').value,s.id)
 assert.equal(wb.worksheets.length,Object.keys(sheets).length)
 console.log('Excel round-trip passed',buf.length,wb.worksheets.length)
+const extra={id:'extra_123456789abc',label:'Câu mới|新题',goal:'沟通',type:'multi',o:['Một|一','Hai|二'],optional:false,limit:2}
+const edit=(item,v=version)=>post({kind:'edit',target:'student',version:v,value:JSON.stringify(item)})
+user=null
+assert.equal((await edit(extra)).status,403)
+user={email:'test@example.invalid'}
+assert.equal((await edit({...extra,id:'adult'})).status,400)
+assert.equal((await edit({...extra,o:['A|一','A|二']})).status,400)
+assert.equal((await edit(extra)).status,200)
+assert.equal((await edit(extra)).status,409)
+const meta=async()=>await (await GET(new Request('https://test.invalid/'))).json()
+const m=await meta()
+const current={...s,stage:'main',version:m.version,id:crypto.randomUUID()}
+assert.equal((await post(current)).status,400)
+assert.equal((await post({...current,a:{...s.a,[extra.id]:[0,1]}})).status,200)
+assert.equal((await edit({id:'intern',label:'Thử|测试'},m.version)).status,200)
+assert.equal(materialize((await meta()).changes).student.find(x=>x.id==='intern').label,'Thử|测试')
+assert.equal((await get('student'))[0].version,version)
+console.log('Question editor, version conflict, permissions and historical data passed')

@@ -5,8 +5,10 @@ import {T,version,title,active,forms,codes,brief,answer,stages,tasks,jobs,prompt
 import {clean,workbook,cross,themes,dict,dist} from './stats'
 import {exportData} from './output'
 import Report,{Quality,Table} from './Report'
-const sections=['Phân tích|综合分析','Phỏng vấn|访谈管理','Dữ liệu|数据审核','Chất lượng|质量控制','Xuất file|数据导出','Cài đặt|调查设置']
-const icons=[ChartNoAxesCombined,NotebookPen,Database,ClipboardCheck,Download,SlidersHorizontal]
+import Editor from './Editor'
+import {revision} from './study'
+const sections=['Phân tích|综合分析','Phỏng vấn|访谈管理','Dữ liệu|数据审核','Chất lượng|质量控制','Xuất file|数据导出','Cài đặt|调查设置','Câu hỏi|题库管理']
+const icons=[ChartNoAxesCombined,NotebookPen,Database,ClipboardCheck,Download,SlidersHorizontal,NotebookPen]
 const fields=(form)=>Object.fromEntries(new FormData(form).entries())
 function Interviews({I,events,run,busy,stage,info,t}){
  const [id,newId]=useState(()=>crypto.randomUUID()),[tags,tag]=useState([])
@@ -58,18 +60,19 @@ async function readAll(api,kind){
  return rows
 }
 export default function Research({t,info,api,home,update}){
- const [section,change]=useState(0),[phase,phaseSet]=useState(info.stage==='closed'?'pilot':info.stage),[job,pick]=useState(''),[csv,key]=useState('学生有效编码')
+ const [section,change]=useState(info.lastGroup?6:0),[phase,phaseSet]=useState(info.stage==='closed'?'pilot':info.stage),[job,pick]=useState(''),[csv,key]=useState('学生有效编码')
  const [config,choose]=useState(['student','intern','readiness']),[data,set]=useState(null),[error,err]=useState(''),[notice,say]=useState(''),[busy,wait]=useState(false)
  const seq=useRef(0)
  async function sync(){
  const token=++seq.current
  try{const [s,e,i,log,meta]=await Promise.all(['student','enterprise','interview','log'].map(k=>readAll(api,k)).concat([api()]))
  if(token!==seq.current)return
- update(meta);set({rows:clean([...s.map(x=>({...x,kind:'student'})),...e.map(x=>({...x,kind:'enterprise'})),...i.map(x=>({...x,kind:'interview'}))],log),log,loaded:new Date().toISOString()});err('')
+ if(meta.version!==info.version)throw Error();update({...meta,lastGroup:info.lastGroup});set({rows:clean([...s.map(x=>({...x,kind:'student'})),...e.map(x=>({...x,kind:'enterprise'})),...i.map(x=>({...x,kind:'interview'}))],log),log,loaded:new Date().toISOString()});err('')
  }catch{err(t('Không tải được dữ liệu mới. Hãy thử làm mới.|无法加载最新数据，请刷新。'))}
  }
  useEffect(()=>{if(!info.admin)return;sync();const id=setInterval(sync,30000);return()=>clearInterval(id)},[info.admin])
  async function run(evt){
+ if(info.version!==version){err(t('Phiên bản cũ chỉ để xem.|历史版本仅供查看。'));return false}
  if(busy)return false
  wait(true);err('');say('')
  try{await api(evt);if(evt.kind==='phase'&&evt.value!=='closed'){phaseSet(evt.value);pick('')}
@@ -91,12 +94,13 @@ export default function Research({t,info,api,home,update}){
  const log=<Table name="操作与审核记录" cols={['序号','时间 UTC','操作','对象','值','说明']} rows={events.slice().reverse().map(x=>[x.seq,x.created,x.kind,x.target,x.value,x.note])}/>
  return <main className="lab"><div className="noPrint">
  <div className="between flex"><div><h1>{t('Trung tâm nghiên cứu|研究中心')}</h1><small>{t('Đang thu thập|收集状态')} · {t(stages[info.stage])} · v{version}</small></div><div className="flex"><button className="outline" aria-label="刷新" onClick={sync}><RefreshCw size={17}/></button>{section===0&&<button className="primary" onClick={print}><Printer size={17}/> PDF</button>}</div></div>
- <div className="tabs">{sections.map((s,i)=>{const Icon=icons[i];return <button key={s} className={section===i?'active':''} onClick={()=>{change(i);say('')}}><Icon size={18}/>{t(s)}</button>})}</div>
- {section!==5&&<div className="filters flex"><label>{t('Dữ liệu hiển thị|查看阶段')}<select value={phase} onChange={e=>{phaseSet(e.target.value);pick('')}}>{['pilot','main'].map(p=><option key={p} value={p}>{t(stages[p])}</option>)}</select></label>
+ <div className="tabs">{[0,6,1,2,3,4,5].map(i=>{const s=sections[i],Icon=icons[i];return <button key={s} className={section===i?'active':''} onClick={()=>{change(i);say('')}}><Icon size={18}/>{t(s)}</button>})}</div>
+ {section===6&&(version===info.version?<Editor {...{t,info,api}} cn={t('a|b')==='b'}/>:<a className="primary" href="/#lab">{t('Mở phiên bản hiện tại|打开当前版本')}</a>)}
+ {section<5&&<div className="filters flex"><label>{t('Phiên bản|问卷版本')}<select value={version} onChange={e=>location.assign('/?rev='+e.target.value+'#lab')}>{[revision(0),...info.changes.map(c=>revision(c.seq))].reverse().map(v=><option key={v}>{v}</option>)}</select></label><label>{t('Dữ liệu hiển thị|查看阶段')}<select value={phase} onChange={e=>{phaseSet(e.target.value);pick('')}}>{['pilot','main'].map(p=><option key={p} value={p}>{t(stages[p])}</option>)}</select></label>
  <label>{t('Nhóm công việc|岗位类别')}<select value={job} onChange={e=>pick(e.target.value)}><option value="">{t('Tất cả vị trí|全部岗位')}</option>{[...jobs,'Chưa xác định|未确定'].map((j,i)=>(all.some(r=>r.a.job===i)||job===String(i))&&<option key={i} value={i}>{t(j)}</option>)}</select></label>
  <small>{t('Cập nhật tự động mỗi 30 giây|每30秒自动刷新')}</small></div>}
  {error&&<p role="alert">{error}</p>}{notice&&<div className="green" role="status">{notice}</div>}
- {section!==5&&<div className="metrics">{[S,E,I].map((g,i)=>{let Icon=[GraduationCap,Factory,MessagesSquare][i];const k=Object.keys(codes)[i];return <div key={k}><span><Icon size={20}/>{t(codes[k])}</span><b>{g.length}</b><small>{t('Đã loại|排除')} {rows.filter(r=>r.kind===k&&!r.usable).length}</small></div>})}</div>}
+ {section<5&&<div className="metrics">{[S,E,I].map((g,i)=>{let Icon=[GraduationCap,Factory,MessagesSquare][i];const k=Object.keys(codes)[i];return <div key={k}><span><Icon size={20}/>{t(codes[k])}</span><b>{g.length}</b><small>{t('Đã loại|排除')} {rows.filter(r=>r.kind===k&&!r.usable).length}</small></div>})}</div>}
  </div>
  {section===0&&<Report {...{S,E,I,stage:phase,job,tab,change:choose,config}}/>}
  {section===1&&<Interviews {...{I,events,run,busy,stage:phase,info,t}}/>}

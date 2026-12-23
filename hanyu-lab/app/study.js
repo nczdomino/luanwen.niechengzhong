@@ -1,4 +1,4 @@
-export const version='2.0.0',title='越南外资制造企业中文岗位技能需求研究'
+export let version='2.0.0';export const title='越南外资制造企业中文岗位技能需求研究'
 export const T=(s,cn=true)=>String(s??'').split('|')[cn?1:0]??String(s??'').split('|')[0]
 export const jobs='Quản lý sản xuất|生产管理/Kiểm soát chất lượng|质量管理/Thu mua|采购/Logistics và kho|物流仓储/Chuỗi cung ứng|供应链/Kinh doanh|销售/Hành chính, nhân sự|行政人事/Điều phối, phiên dịch Trung–Việt|中越协调与翻译/Khác|其他'.split('/')
 const industry='Điện tử|电子电气/Cơ khí, ô tô|机械与汽车/Dệt may, da giày|纺织与鞋类/Gỗ, nội thất|木材与家具/Thực phẩm|食品加工/Nhựa, vật liệu|塑料与材料/Ngành sản xuất khác|其他制造业'
@@ -97,12 +97,39 @@ const enterprise=[...base,...group('Điều kiện tham gia|参与条件','确�
 export const forms={student,enterprise}, stages={pilot:'Khảo sát thử|预测试',main:'Khảo sát chính thức|正式调查',closed:'Tạm dừng|暂停收集'},codes={student:'Sinh viên|学生',enterprise:'Doanh nghiệp|企业',interview:'Phỏng vấn|访谈'}
 export const active=(k,a)=>forms[k].filter(q=>q.parent?a[q.parent]!==5:q.unless?a[q.unless]!==0:true)
 export const valid=(q,x)=>q.optional&&(x==null||x==='')||(q.type==='text'?typeof x==='string'&&!!x.trim()&&x.length<=300:q.type==='multi'?Array.isArray(x)&&x.length>0&&x.length<=q.limit&&new Set(x).size===x.length&&x.every(v=>Number.isInteger(v)&&q.o[v]&&(x.length===1||!q.exclusive.includes(v))):Number.isInteger(x)&&!!q.o[x])
-export function validate(k,a){
+export function validate(k,a,bank=forms){
  if(!a||Array.isArray(a)||typeof a!=='object'||!Object.hasOwn(forms,k))return false
- const list=active(k,a)
+ const list=bank[k].filter(q=>q.parent?a[q.parent]!==5:q.unless?a[q.unless]!==0:true)
  return list.every(q=>valid(q,a[q.id])&&!q.reject?.includes(a[q.id]))&&Object.keys(a).every(key=>list.some(q=>q.id===key))
 }
 export const prompts=['请回忆最近一次招聘，哪些任务最能反映应聘者能否胜任该岗位？','新人在入职首月最难独立完成哪项工作？请举一个不涉及个人信息的例子。','哪些技能更适合在大学阶段通过实践课程培养？为什么？']
 export const answer=(q,x,c=true)=>x==null||x===''?'—':q.type==='text'?x:(Array.isArray(x)?x:[x]).map(i=>T(q.o[i],c)).join(c?'、':', ')
 export const code=(q,x)=>x==null||x===''?'':q.type==='text'?x:Array.isArray(x)?x.map(i=>i+1).join('|'):q.scale&&x>=5?(x===5&&q.scale==='req'?'NA':'DK'):x+1
 export const versions=[['1.x','原有学生与普通员工问卷，评价尺度及调查对象不同，不合并历史记录。'],[version,'学生与企业招聘或直属管理人员分别填答。任务水平与重要性分开记录。']]
+
+const originals={student,enterprise}
+export const revision=n=>n?'2.0.0-r'+n:'2.0.0'
+export function materialize(changes){
+ const bank={student:[...originals.student],enterprise:[...originals.enterprise]}
+ const pair=s=>typeof s==='string'&&s.split('|').length===2&&s.split('|').every(x=>x.trim()&&x.length<=240)
+ for(const {target,value} of changes){
+  const list=bank[target],{id,label,o,type,goal,optional,limit}=JSON.parse(value)
+  if(!['student','enterprise'].includes(target)||!pair(label))throw Error('label')
+  const i=list.findIndex(q=>q.id===id)
+  if(i>=0&&!list[i].custom){
+   if(list[i].reject)throw Error('screen')
+   list[i]={...list[i],label}
+   continue
+  }
+  if(typeof id!=='string'||!/^extra_[a-f0-9]{12}$/.test(id)||!['single','multi','text'].includes(type)||typeof optional!=='boolean'||typeof goal!=='string'||!goal.trim()||goal.length>150)throw Error('question')
+  if(!Array.isArray(o)||o.length>12||(type==='text'?o.length!==0:o.length<2)||!o.every(pair)||[0,1].some(n=>new Set(o.map(x=>T(x,n).trim().toLowerCase())).size!==o.length))throw Error('options')
+  if(type==='multi'&&(!Number.isInteger(limit)||limit<2||limit>o.length))throw Error('limit')
+  if(i<0&&list.length>=100)throw Error('full')
+  list[i<0?list.length:i]={id,label,o,goal,optional,limit:type==='multi'?limit:1,exclusive:[],custom:true,section:'Câu hỏi bổ sung|补充问题',...(type==='single'?{}:{type})}
+ }
+ return bank
+}
+export function useRevision(changes){
+ Object.assign(forms,materialize(changes))
+ version=revision(changes.at(-1)?.seq)
+}
